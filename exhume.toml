@@ -3,8 +3,9 @@
 [repocheck]
 # Ultima IV's game data, besides the executables, objects and libraries repocheck always bans:
 # towns (ULT), conversations (TLK), combat maps (CON), dungeons (DNG), pictures (EGA, CGA, PIC,
-# EGZ), the world map (MAP), saved games (SAV, NEW) and the video drivers (DRV).
-ban = ["ULT", "TLK", "CON", "DNG", "EGA", "CGA", "PIC", "EGZ", "MAP", "SAV", "NEW", "DRV"]
+# EGZ), the world map (MAP) and the video drivers (DRV). Saved games (SAV, NEW) are allowed:
+# the owner decided they are fine to publish (2026-12-11).
+ban = ["ULT", "TLK", "CON", "DNG", "EGA", "CGA", "PIC", "EGZ", "MAP", "DRV"]
 # Game files without an extension, and anything exported from the game's data (regular
 # expressions on the path, case-insensitive).
 forbid = []
