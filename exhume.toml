@@ -1,0 +1,21 @@
+# Settings for tools/repocheck.py (Exhume's repocheck with additions). Exhume's own
+# tools/repocheck.py reads ban and allow from here too.
+[repocheck]
+# Ultima IV's game data, besides the executables, objects and libraries repocheck always bans:
+# towns (ULT), conversations (TLK), combat maps (CON), dungeons (DNG), pictures (EGA, CGA, PIC,
+# EGZ), the world map (MAP), saved games (SAV, NEW) and the video drivers (DRV).
+ban = ["ULT", "TLK", "CON", "DNG", "EGA", "CGA", "PIC", "EGZ", "MAP", "SAV", "NEW", "DRV"]
+# Game files without an extension, and anything exported from the game's data (regular
+# expressions on the path, case-insensitive).
+forbid = []
+# Paths exempt from the binary checks.
+allow = []
+# Third-party code under its own licence and rules: not checked at all.
+skip = []
+# Copyright notices of software the repository must never hold (regular expressions, written
+# so that they do not match themselves): Microsoft C and MASM, which build the game, and
+# Borland's tools (TLINK).
+notices = ['Microsoft[ ]Corp', 'Borland[ ]International']
+
+# Files that must never be committed under any name, by SHA-256 (none recorded yet).
+[repocheck.hashes]
