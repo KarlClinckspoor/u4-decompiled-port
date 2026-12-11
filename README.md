@@ -53,6 +53,7 @@ What changed:
   game that turned up while reading the code.
 * **Mechanics.** [`docs/MECHANICS.md`](docs/MECHANICS.md) describes how the game works, read from
   the code: time, conversation, quest progression, stats and combat, with the exact numbers.
+* **Engine.** [`docs/ENGINE.md`](docs/ENGINE.md) describes how the programs work as software, read from the code.
 
 Not changed: control flow, expressions, declaration order, data, file names and the assembly
 code (only the symbols shared with C, and private labels, were renamed).
