@@ -52,7 +52,7 @@ TITLE's `main` (C_0EAA) exits with `'0'` or `'1'` (one or two drives) on "Journe
 or a drive letter `A`-`P`) and, when no party was formed, asks for the PROGRAM disk with
 `TITLE.EXE` on it and exits with code 4. The program that turns those exit codes into AVATAR's
 command line and runs TITLE again is not in the repository **(inferred:** a batch file or loader
-on the game disk; see section 17**)**.
+on the game disk; see section 18**)**.
 
 ### Build chain
 
@@ -844,10 +844,156 @@ What the repository's docs and comments support:
   on Ultima VI ([LESSONS-DECOMPILATION.md](LESSONS-DECOMPILATION.md) section 10).
 - **Later work in this repository.** ergonomy_joe's Win32 experiment (`forVS/`, 2018), this
   readable branch, and the SDL2 port on branch `portable`.
+- **Ultima III.** The differences from the PC Ultima III, read from the u3-decompiled repository,
+  are in section 17.
 
 ---
 
-## 17. Open questions / unverified
+## 17. Changes since Ultima III
+
+How the software differs from the PC Ultima III, read from both decompilations. **U3 n** is a
+section of u3-decompiled `docs/ENGINE.md`; its routines are cited as `MODULE.ASM` `Routine` @addr,
+in its `src/` (library routines in `src/LIB.INC`, BOOTUP numbering). Plain section numbers and
+`FILE` `Function` C_xxxx are this document and this repository. The rules side of the comparison
+is in [MECHANICS.md](MECHANICS.md#6-changes-since-ultima-iii) section 6. Both PC versions name
+James Van Artsdalen as the porter (U3 title and 16; section 16 here).
+
+**Platform and toolchain**
+- **Changed: the language.** U3 is hand-written 8086 assembly, MASM and LINK 3.05 (U3 1, 16); U4
+  is Microsoft C 4.00 with MASM 3.00 modules, LINK 3.51 and EXEPACK (section 1).
+- **Kept: the target.** A real-mode DOS PC with BIOS keyboard, PC speaker and floppies in both
+  (U3 7, 8, 15; sections 7, 8, 15).
+
+**Program structure and size**
+- **Changed: the chain of programs.** U3 runs ULTIMA.COM, BOOTUP.BIN and EXODUS.BIN, each read
+  over the last by a planted FCB read, plus the DUNGEON.DAT overlay (U3 2, `INTRO.ASM`
+  `StartUp_ChainLoad` @5E18, `TITLE.ASM` `JourneyOnward` @1437). U4 has two EXE programs that
+  exit with a code, a launcher outside the repository, and a graphics driver file (section 1).
+- **Changed: size.** EXODUS.BIN is 44234 bytes from 19 modules (U3 1); AVATAR.EXE has 40 modules
+  whose code runs from C_0010 past C_E6DF, about 58 KB, not counting the C library
+  **(inferred** from the module table in section 1**)**.
+- **Kept: one shared low-level library.** U3's `LIB.INC` is assembled into all three programs
+  (U3 1); U4's `LOW.ASM` and `UTIL2.ASM` are the same code in AVATAR and TITLE (section 16).
+
+**Memory and overlays**
+- **Changed: memory model.** U3 programs are COM-style images in one 64 KB segment and never ask
+  DOS for memory (U3 4, 13); U4 has a DGROUP and takes far blocks with DOS 48h for tiles,
+  characters, the driver and a map chunk (`U4_DOS.ASM` `dalloc` C_1FF4; sections 4, 13).
+- **Changed: what is swapped.** U3 loads DUNGEON.DAT code over the map buffer and reuses its
+  start-up code as buffers (U3 13); U4 has no overlays, keeps the 3D view in AVATAR (`U4_3D.C`)
+  and loads one graphics driver instead (section 13).
+- **Kept: one area in memory at a time.** U3's `MapBuf` holds Sosaria, a town or the dungeon
+  overlay (U3 4); U4's 1 KB `Area._map` holds the world window, a town or a dungeon (section 4).
+
+**Data files and formats**
+- **Changed: numbers.** U3 keeps every visible number in packed BCD (U3 12); U4 uses 16-bit
+  binary fields (`U4.H` `struct tParty`), and the one BCD-like step left, in `U4_AI.C`
+  `FoeHitsChara` C_96B9, matches its comment's "leftover of a BCD version" **(inferred:** a trace
+  of U3-style code**)**.
+- **Changed: file access.** U3 uses DOS FCB calls and reads each file whole in one record (U3 9,
+  `LIB.INC` `LoadFile` @4A30); U4 uses handle calls (3Dh-42h) and reads parts by seek: a 1 KB map
+  chunk, one talk record, one room (section 9).
+- **Changed: tiles.** U3 has 80 shapes, and a map byte is the shape times 4 (U3 conventions, 4);
+  U4 has 256 tiles, one byte each (sections 4, 5).
+- **Kept: dungeon cell codes.** Ladders at 10h/20h/30h and a chest at 40h in both, walls and doors
+  in the high values (U3 5; section 5) **(inferred:** carried over from U3's format**)**.
+
+**World and map representation**
+- **Changed: the world map.** U3 holds all of Sosaria (64 x 64, 1000h bytes) in memory (U3 5,
+  `VIEW.ASM` `MapCellAddr` @28DF); U4 pages a 256 x 256 map in 1 KB chunks into a 32 x 32 window
+  (`U4_MAP.C` `LoadMapChunk` C_2399; section 5).
+- **Changed: where creatures live.** U3 writes each creature into the map bytes, so the map shows
+  them without an overlay (U3 4, "Creature slots"); U4 keeps NPCs in a separate `struct tNPC` and
+  draws them over the view (`U4_ANIM.C` `FinishView` C_39BA). The 32 creature slots are **kept**
+  (U3 4; section 4).
+- **Changed: map state.** U3's moons, moon gate, Dawn and whirlpool are bytes of SOSARIA.ULT,
+  changed in the map itself (U3 5); U4's moon phases and open gate are run-time variables, and
+  the gate is drawn over the view (section 4, `FinishView`).
+- **Changed: combat files.** U3's CNFLCT maps (0B0h bytes) hold 8 foes and 4 players (U3 4); U4's
+  `.CON` files (C0h) hold 16 foes and 8 characters (section 4). Both are 11 x 11.
+
+**Rendering and video modes**
+- **Changed: adapters.** U3 draws only in CGA mode 4, straight to B800 (U3 6, `INTRO.ASM`
+  `SetGraphicsMode` @607E); U4 detects CGA, EGA or Tandy (`LOW.ASM` `low_gra` C_0147) and draws
+  through 25 hooks of a loaded driver (`U4_GRAPH.ASM` `LoadGraphicsDriver` C_20C1; section 6).
+- **Kept: the screen.** An 11 x 11 view of 16 x 16 tiles at pixel (8, 8), a 40 x 25 grid of 8 x 8
+  characters, party status top right, messages bottom right, moons on row 0 and the wind on row
+  23 (U3 6 "Screen layout"; section 6 "Screen layout").
+- **Kept: animation by editing the tiles.** Water and fields move by rotating rows of the tile
+  bitmap in place (U3 6, `LIB.INC` `ScrollTile` @463A; `CGA.DRV` `CGA_AnimFlow` C_0B1A).
+- **Changed: line of sight.** U3 hides cells by fixed step tables (U3 6, `VIEW.ASM` `BuildView`
+  @27CD); U4 casts eight recursive rays (`U4_ANIM.C` `CastRay` C_376F).
+- **Changed: the 3D view.** U3 ORs white wireframe lines from its overlay (U3 6, `DUNGEON.ASM`
+  `DrawDungeonView`); U4 draws filled quadrilaterals and scaled monster sprites (`U4_3D.C`
+  `Render3D` C_B4DF, `RenderSprites3D` C_ADEF). Both draw only with light (U3 6; section 6).
+- **Changed: pictures.** U3 copies raw screen images and shows 11 x 11 tile pictures (U3 5, 6);
+  U4 decodes run-length pictures in the driver and LZW pictures in TITLE (section 6).
+
+**Input and timing**
+- **Kept: input.** BIOS INT 16h, whole key words (scan code and character) compared with tables
+  of commands, and the idle poll running the animation (U3 7, `LIB.INC` `KeyReady` @47EA;
+  `UTIL2.ASM` `u_kbhit` C_17C5).
+- **Changed: the idle timeout.** Both count DOS clock seconds to a target; U3 waits 5 seconds
+  (U3 3, `EXDATA.ASM` `ReadCommand` @1B77), U4 25 (`UTIL2.ASM` `u_delay` C_16CD; section 3).
+- **New: speed calibration.** U3 counts polls and instructions, so it runs faster on a faster PC
+  (U3 3 "CPU-speed dependencies"); U4 times a loop against INT 1Ch at start and scales its
+  counters and sound loops by `speed_info` (`LOW.ASM` `low_init` C_0012; section 3).
+
+**Sound**
+- **Kept: the speaker through port 61h, with the timer chip untouched** (U3 8, `LIB.INC` `Sound`
+  @4B99; section 8). U3 has 12 effects, U4 13 (`U4_SOUND.ASM` `sound` C_1D47).
+
+**Save format**
+- **Changed: what is saved.** U3 writes PARTY.ULT and the whole SOSARIA.ULT with its creatures,
+  and always saves Location 0, so a game restarts on the surface (U3 9, `WORLD.ASM` `SaveSosaria`
+  @207D, `PARTY.ASM` `SaveGame` @6B91). U4 writes PARTY.SAV, MONSTERS.SAV and, in a dungeon,
+  DNGMAP.SAV, and resumes in the dungeon (section 9, `U4_MAIN.C` `main` C_191E).
+- **Gone: the roster.** U3 keeps 20 characters in ROSTER.ULT (U3 9); U4 has one party file and a
+  template, PARTY.NEW (section 9).
+- **Kept: towns are never saved, and Quit goes on playing** (U3 9; section 9, `U4_Q_N_V.C`
+  `CMD_Quit` C_6F29).
+
+**Conversation, AI and rules code**
+- **Changed: conversation.** U3 prints speech n of the town's text table, picked by the
+  creature's talk byte (U3 10, `EQUIP.ASM` `CmdTransact` @7FC6); U4 reads a 120h-byte record from
+  a `.TLK` file and matches keywords (`U4_TALK.C` `TalkToCitizen` C_A4B4; section 10). Shops by
+  counter position are **kept** (U3 10; section 10).
+- **Changed: movement.** U3 creatures try a diagonal, then a vertical, then a horizontal step
+  (U3 11, `WORLD.ASM` `MoveMonsters` @23A5); U4 movers take one greedy step along one axis
+  (section 11). The four town movement types are **kept** (U3 11; `MoveTownNpcs` C_5293).
+- **New: dungeon monsters on the map**, with slots and random moves (`U4_AI.C`
+  `DNG_MoveMonsters` C_9414); U3 dungeon monsters exist only in fights (U3 11 "In dungeons").
+- **Kept: commands as jump targets and tables in data**, now a C `switch` and C arrays
+  (U3 3 "Command dispatch", 12; section 12).
+
+**RNG**
+- **Kept: the generator.** Both use a 16-byte state, add to each byte from 0Eh down to 0 the new
+  value of the byte after it with carry, then increment the whole number, and seed it from the
+  DOS time and date written twice (U3 14, `LIB.INC` `Random` @4601; `UTIL2.ASM` `u_rand_a`
+  C_1771, section 14) **(inferred:** the same algorithm, carried over**)**.
+- **Changed: how it is used.** U3 returns the top byte modulo n and draws only when something needs
+  a number (U3 14); U4 returns the raw byte, adds masks and a second generator `u_rand_b`, and
+  advances on every keyboard poll (section 14).
+
+**Copy protection and platform**
+- **Kept: the same disk check.** Both read sectors 10h down to 1 of track 9 with INT 13h into
+  C000:0000 (U3 15, `LIB.INC` `DiskCheckStub` @44B0; `UTIL2.ASM` `u_diskcheck` C_184F). U3's
+  copy is patched to return at once; U4's runs and its result is ignored (section 15).
+- **Changed: interrupts.** U3 writes the INT 23h and 24h vectors straight into low memory and
+  answers "retry" (U3 2); U4 sets INT 24h through DOS and prints a disk error prompt (section 9).
+- **Kept: the end.** U3 stops in `Hang` (U3 13, `PARTY.ASM` `Hang` @7252); U4 in `while(1);`
+  (`U4_END.C` `Victory` C_3025).
+
+**How much carried over**
+- U3 is assembly and U4 is mostly C, so no U3 bytes can be reused in U4's C modules
+  **(inferred)**. What the code shows carrying over is design: the RNG algorithm, the disk check,
+  the screen layout, the dungeon cell codes, 32 creature slots, 11 x 11 combat maps, poll-driven
+  animation, speaker sound and the BCD trace above. The old assembly library has no direct copy
+  in this repository to compare byte by byte.
+
+---
+
+## 18. Open questions / unverified
 
 1. **Who writes AVATAR's command line.** `GameInit`'s comment says the command line is "written by
    TITLE.EXE", but TITLE's `main` and `NewGame` only `exit` with a code (`'0'`/`'1'` or the
