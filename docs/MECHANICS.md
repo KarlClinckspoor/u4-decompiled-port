@@ -24,7 +24,7 @@ program does.
   - **[data]** marks something read from the game's data files (GOG version: `PARTY.NEW`, the
     `.TLK` and `.ULT` files).
   - **(FINDINGS)** means the probable bug is already listed in [FINDINGS.md](../FINDINGS.md).
-  - The others, collected in [section 6](#6-surprises-and-probable-bugs), came up while writing
+  - The others, collected in [section 7](#7-surprises-and-probable-bugs), came up while writing
     this.
 - **Indexes.** Virtues, classes, virtue towns and shrines share one index:
 
@@ -41,7 +41,8 @@ program does.
 
 Contents: [1. Time](#1-time) · [2. Conversation](#2-conversation) ·
 [3. Quest progression](#3-quest-progression) · [4. Stats](#4-stats) · [5. Combat](#5-combat) ·
-[6. Surprises and probable bugs](#6-surprises-and-probable-bugs)
+[6. Changes since Ultima III](#6-changes-since-ultima-iii) ·
+[7. Surprises and probable bugs](#7-surprises-and-probable-bugs)
 
 ---
 
@@ -1169,7 +1170,205 @@ the 24 HP at which foes flee.
 
 ---
 
-## 6. Surprises and probable bugs
+## 6. Changes since Ultima III
+
+What a player of Ultima III would notice, read from the decompilations of both PC versions.
+**U3 x.y** is a section of u3-decompiled `docs/MECHANICS.md` and `FILE.ASM:Routine` is in its
+`src/exodus/` unless a folder is given; **here x.y** is this document and `FILE.C:Function` is in
+`SRC/`. Lines are marked **New**, **Kept**, **Changed** or **Gone**. Nothing was tried in play.
+The software side is in [ENGINE.md](ENGINE.md#17-changes-since-ultima-iii) section 17.
+
+The five changes a player meets first: the quest is about conduct (eight virtues) instead of a
+villain (6.9); people talk by keywords (6.6); one Avatar recruits up to seven companions instead
+of a roster of four (6.2); spells need reagents (6.4); armour really protects and both sides can
+flee (6.3).
+
+### 6.1 World and travel
+
+- **Changed: the map.** Sosaria and its towns are 64 x 64 (U3 7.1); Britannia is 256 x 256 and
+  towns are 32 x 32 ([ENGINE.md](ENGINE.md) 5, `U4_MAP.C:LoadMapChunk`).
+- **Gone: Ambrosia.** The U3 whirlpool carries a frigate to a second continent (U3 7.5-7.6,
+  `WORLD.ASM:Whirlpool`); the U4 whirlpool drops the party in Lock Lake (here 1.7,
+  `U4_COMBB.C:VortexContacts`).
+- **Gone: Dawn**, the town that appears when the moons line up (U3 1.3, 7.7); the conjunction now
+  opens the way to the Shrine of Spirituality (here 1.5, `U4_MAP.C:CheckMoongate`).
+- **Kept: moongates.** The open gate follows the first moon (Trammel), the arrival gate the second
+  (Felucca), on foot or horseback only (U3 1.3, `ITEMS.ASM:MoonGateJump`; here 1.5).
+- **Changed: the moons** step once per turn in U3 (U3 1.3, `WORLD.ASM:AdvanceMoons`) but move in
+  real time outdoors in U4, restarting on every load (here 1.5, `U4_ANIM.C:UpdateMoons`).
+- **Changed: sailing.** A U3 frigate cannot move in a calm or toward the wind's name (U3 7.2,
+  `PARTY.ASM:AgainstWind`); a U4 ship moves 1 turn in 4 into the wind, 3 in 4 with it behind and
+  always across it, and the wind is never calm (here 1.6, `U4_MAP.C:WindAllows`).
+- **Kept: a beaten pirate ship becomes yours** (U3 4.1; `U4_COMBC.C:CombatSpoils`).
+- **New: the balloon** (here 1.6, `U4_ANIM.C:DriftBalloon`); U3 has horses and frigates (U3 7.4).
+- **Changed: horses.** U3 creatures act only every other mounted move (U3 1.2, `WORLD.ASM:MonTurn`);
+  a U4 horse gallops two squares a turn after a Yell (here 1.2, `U4_EXPLO.C:CMD_Yell`).
+- **Kept: keys open locked doors east or west only** (U3 7.9, `LOOP.ASM:CmdUnlock`;
+  `U4_EXPLO.C:CMD_Jimmy`); U4 adds ordinary doors that close again (`CMD_Open`, here 1.3).
+- **Changed: monsters outdoors.** U3 fills 32 slots that never empty, and all chase (U3 4.9-4.10,
+  `WORLD.ASM:SpawnMonster`); U4 spawns into four slots, deletes monsters that leave the 32 x 32
+  window, lets non-evil ones wander and grows them with the move count (here 1.7,
+  `U4_NPC.C:SpawnMonsters`).
+
+### 6.2 Character creation and stats
+
+- **Changed: who you are.** U3 rolls up to 20 characters and forms a party of four (U3 2.1, 10.4,
+  `src/bootup/CREATE.ASM:EnterCharacter`); U4 makes one Avatar from the gypsy's answers and
+  recruits the rest by talking, never more than the Avatar's level (here 4.2, 2.5,
+  `SRC-TITLE/TITLE_1.C:GypsyReading`, `U4_TALK.C:TLK_join`).
+- **Gone: races and Wisdom.** U3 races cap the shrine raises (U3 2.4, `ITEMS.ASM:RaceStatMax`);
+  the U4 record has STR, DEX, INT, sex and class only (here 4.1, `U4.H` `struct tChara`).
+- **Changed: starting stats.** U3 spends 50 points (U3 2.1); U4 starts at 15 plus gypsy bonuses
+  (here 4.2).
+- **Changed: classes.** Eleven become eight: Fighter, Paladin, Druid and Ranger stay; Cleric,
+  Wizard, Thief, Lark, Barbarian, Illusionist and Alchemist go; Mage, Bard, Tinker and Shepherd
+  are new. The class follows the winning virtue (U3 2.5; here conventions table, 4.2).
+- **Changed: levels.** A U3 level (XP / 100 + 1) does nothing, and Lord British adds 100 maximum
+  HP per visit up to 2550 (U3 3.1-3.2, `EQUIP.ASM:CmdTransact`); a U4 level is max HP / 100, set
+  by XP doubling from 100 to 6400, at most 8, and it also raises STR, DEX and INT by 1-8 (here 4.4,
+  `U4_LB.C:LB_LevelUp`).
+- **Changed: raising attributes.** U3 sells points at Ambrosia's shrines (U3 3.3,
+  `SHRINE.ASM:EnterShrine`); U4 raises them by levels and dungeon orbs (here 4.4).
+- **Gone: natural healing.** U3 regains 1 HP every 10th upkeep (U3 11.1, `PARTY.ASM:PartyUpkeep`);
+  in U4 HP never comes back by itself (here 1.3).
+
+### 6.3 Combat
+
+- **Changed: the foes.** U3: 1-8 of one kind, 8 guards in towns (U3 4.1, `COMBAT.ASM:StartCombat`);
+  U4: 1 to min(8, 2 x party) with partner monsters mixed in (here 5.2, `U4_COMBC.C:PlaceFoes`).
+- **New: fleeing.** U3 refuses every move off the map (U3 4.8); in U4 members leave by the edge
+  and foes below 24 HP run, both with karma effects (here 5.3, 5.6, 3.2).
+- **Changed: hitting.** U3 hits at least 52.6 % at any DEX (U3 4.4, `COMBAT.ASM:AttackHit`); U4
+  never misses at DEX 40+ and misses (127 - DEX)/256 below (here 5.4, `U4_COMBA.C:TryDamage`).
+- **Changed: armour.** U3 armour moves the foes' hit chance from 50 % to 35.5 % (U3 4.6,
+  `COMBAT.ASM:FoeAttack`); U4 armour moves it from 62.1 % to 2.7 % (here 5.5, `U4_AI.C:FoeMelee`).
+- **Changed: damage taken.** U3 damage grows with the victim's maximum HP, plus 10-30 by place
+  (U3 4.6, `COMBAT.ASM:FoeHurtPlayer`); U4 damage depends only on the monster and tops out at
+  9-39 (here 5.5, `U4_AI.C:FoeHitsChara`).
+- **Changed: a foe's death.** U3 foes die at 0 HP (U3 4.4, `COMBAT.ASM:DamageFoe`); U4 foes only
+  when damage exceeds their HP (here 5.4). Members alive at 0 HP: **kept** (U3 11.2; here 5.5).
+- **Changed: missiles.** U3 shots pass walls and water (U3 4.4, `COMBAT.ASM:ShootLine`); U4 shots
+  go 11 squares and stop at walls and doors (here 5.4, `U4_COMBA.C:COM_Shoot`). Thrown daggers
+  are **kept**; oil, the halberd and the returning magic axe are new.
+- **Changed: thieves.** U3 thieves take spare gear (U3 4.13, `COMBAT.ASM:FoeSteal`); U4 rogues
+  take gold and gremlins food (here 5.6, `U4_AI.C:StealGold`, `StealFood`).
+- **Changed: status.** Ashes go and Sleeping arrives, with sleep missiles, fields and the spell
+  (U3 11.4; here 4.1, 5.5-5.8).
+- **Changed: the last fortress.** In Castle Exodus only the Exotic weapon hits and only Exotic
+  armour helps (U3 13.3, `COMBAT.ASM:AttackHit`); in the Abyss weapons below the magic axe miss
+  and armour works as usual (here 5.4).
+- **Kept: Lord British cannot be hurt, and a fight in town turns the guards hostile** (U3 4.11;
+  here 5.4, 3.2, `U4_COMBA.C:CMD_Attack`).
+- **Changed: chests.** Beaten foes still leave one (U3 4.1; `U4_COMBC.C:CombatSpoils`). U3 traps
+  127 in 256 chests with acid, poison, gas or bombs (U3 6.8, `DUNMOVE.ASM:CmdGetChest`); U4 half,
+  with acid or poison only (here 5.8, `U4_GET.C:ChestTrap`).
+
+### 6.4 Magic
+
+- **Changed: the spell list.** Two schools of 16, costing 5 x the letter (U3 5.1-5.4,
+  `MAGIC.ASM:CastSpell`), become one list of 26, A to Z, costing 5-45 (here 5.10,
+  `U4_SPELL.C:CMD_Cast`).
+- **New: reagents.** U3 has "no spell books, reagents or levels" (U3 5.1); every U4 spell needs a
+  mixture of reagents made with Mix and used up when cast (here 5.10, `U4_MIX.C:CMD_Mix`).
+- **Changed: failure.** Several U3 spells work 3 times in 4 (U3 5.4-5.5); U4 has no random failure
+  (here 5.10).
+- **Changed: Negate.** U3 Negate Time (powders, Altair) freezes creatures (U3 1.4,
+  `COMBAT.ASM:CCmdNegate`); U4 Negate stops all magic, and powders are gone (here 1.4, 5.10).
+- **Kept: dungeon travel spells** (U3 Dor Acron, Sur Acron, Sequitu; U4 Z-down, Y-up, X-it) and
+  **resurrection at 0 HP**, without U3's risk of ashes (U3 5.3-5.4; here 5.10, 5.9).
+
+### 6.5 Items and economy
+
+- **Changed: who owns things.** U3 members each carry gold, food and gear, moved by Join gold and
+  Hand (U3 6.1, 10.2-10.3, `HAND.ASM:HandEquip`); in U4 the party owns everything (`U4.H`
+  `struct tParty`).
+- **Changed: the best gear.** U3 sells +2/+4 arms only in Dawn and digs up the Exotics (U3 6.5,
+  `ACTIONS.ASM:CmdDig`); U4 sells magic arms in town shops and finds the Mystic arms by Search
+  once all eight virtues are achieved (here 5.4, 3.4).
+- **Changed: selling.** U3 buys back at full price (U3 6.5, `TOWNS.ASM:ShopWeapons`); U4 pays half
+  (`U4_SHOPS.C:WeaponShopSell`, `WeaponPrices`).
+- **Changed: temples become healers.** Cure 100 and Heal 200 stay, Resurrect drops from 500 to 300,
+  Recall goes and giving blood is new (U3 6.6, `TOWNS.ASM:TempleResurrect`; here 5.9,
+  `U4_SHOPS.C:HealerBlood`).
+- **New: inns** (here 1.8, `U4_SHOPS.C:InnNight`); the U3 shop table has none (U3 6.4,
+  `ACTIONS.ASM:ShopCmds`).
+- **Changed: guilds** sell a sextant instead of powders (U3 6.6, `TOWNS.ASM:ShopGuild`;
+  `U4_SHOPS.C:SHP_guild`); **pubs** sell answers by topic (U3 6.6; here 2.9).
+- **Gone: Radrion's paid verses, Steal and Bribe** (U3 6.6, 9.3-9.4, `LOOP.ASM:CmdSteal`,
+  `ACTIONS.ASM:CmdBribe`); U4's S is Search (`U4_MAIN.C:main`).
+
+### 6.6 NPCs and conversation
+
+- **Changed: talking.** U3 gives one fixed line per person (U3 9.1); U4 matches name, look, job,
+  health, two keywords, join and give (here 2.1-2.2, `U4_TALK.C:TalkToCitizen`).
+- **New: questions** that change Humility, **people who turn away or attack**, **recruiting** and
+  **gifts to beggars** (here 2.3-2.6).
+- **Changed: Lord British.** U3 only raises maximum HP and never heals (U3 3.2); U4 heals, revives
+  the Avatar, levels the party and gives hints (here 2.7, `U4_LB.C:TalkToLB`). Asked about
+  "exodus", he says "Exodus is dead!" (`U4_LB.C` `LBAnswers`).
+- **Kept: town movement types** (stand, wander, follow, hostile) **and no schedules or day and
+  night** (U3 9.2, 1.2, `WORLD.ASM:MoveMonsters`; here 1.7, 1.9, `U4_NPC.C:MoveTownNpcs`).
+
+### 6.7 Dungeons
+
+- **Changed: size.** U3: seven dungeons of eight 16 x 16 levels (U3 8.1); U4: seven and the Abyss,
+  eight 8 x 8 levels each; both wrap ([ENGINE.md](ENGINE.md) 5).
+- **Changed: monsters.** U3 has only random invisible encounters (U3 8.4,
+  `DUNMOVE.ASM:DungeonTurnEnd`); U4 shows up to two wanderers per level and puts fixed groups in
+  rooms left only by walking out (here 1.7, 5.3, `U4_COMBC.C:EnterDungeonRoom`).
+- **Changed: what the depths give.** U3 rods brand the four marks (U3 8.5,
+  `DUNEVENT.ASM:EventRod`); U4 orbs raise stats and altars give stones (here 4.4, 3.4,
+  `U4_SRCH2.C:TouchBall`, `FindStone`).
+- **Kept: light runs out and a wind can blow it out** (U3 8.3, 8.5; here 1.4), **traps** (U3 8.5;
+  here 5.8) and **the gem's level map** (U3 8.6; `U4_PEER.C:ShowDungeonMap`).
+
+### 6.8 Time and food
+
+- **Changed: the idle pass** comes after about 5 seconds in U3 (U3 1.2, `EXDATA.ASM:ReadCommand`),
+  25 in U4 (here 1.2). An unknown key costs a turn in U3, not in U4.
+- **Changed: the upkeep.** U3 runs it every turn on Sosaria but every 4th elsewhere (U3 11.1,
+  `PARTY.ASM:PartyUpkeep`); U4 every turn everywhere (here 1.3).
+- **Changed: food.** U3: 0.10 per living member per upkeep (U3 11.1, `PARTY.ASM:SpendFood`); U4:
+  0.01 per member per turn, the dead included (here 1.3, `U4_UTIL.C:food_dec`).
+- **Changed: poison and hunger.** -1 and -5 HP per upkeep in U3 (U3 11.1); -2 each per turn in U4,
+  with no poison damage in combat (here 1.3).
+- **Changed: the move count.** U3 adds the party size each turn (U3 1.2, `EQUIP.ASM:AddMoves`); U4
+  adds 1, and the count sets monster strength, sailing and cooldowns (here 1.7-1.9).
+- **New: camping and cooldowns.** Hole up heals once per 100 moves (here 1.8,
+  `U4_HOLE.C:CMD_HoleUp`); U3's H is Hand (U3 14).
+
+### 6.9 Quest and ending
+
+- **Changed: the goal.** U3: reach Exodus and insert four cards (U3 13); U4: become an Avatar in
+  all eight virtues, tracked as karma, and read the Codex (here 3.1-3.2, 3.5).
+- **Changed: shrines.** U3 shrines sell attributes and give cards (U3 3.3, 13.2); U4 shrines need a
+  rune and a mantra and grant elevation (here 3.3, `U4_SHRIN.C:EnterShrine`).
+- **Changed: quest items.** U3 marks and cards (U3 13.1-13.2) become runes, stones, bell, book,
+  candle and three key parts (here 3.4). Treasure at exact squares is **kept**: U3 Digs, U4
+  Searches (U3 13.2, `ACTIONS.ASM:CmdDig`; here 3.4, `U4_SRCH.C:SearchSpots`).
+- **Changed: the way in.** U3: Yell EVOCARE at the Silver Snake (U3 13.3, `ACTIONS.ASM:CmdYell`);
+  U4: bell, book and candle at the Abyss, then Enter (here 3.5, `U4_EXPLO.C:EnterAbyss`).
+- **Changed: the finale.** U3: four cards in a fixed order, a wrong one kills (U3 13.4,
+  `ACTIONS.ASM:CmdInsert`); U4: key, Word of Passage, a party of eight, all virtues, eleven
+  questions and a last word, and a wrong answer only sends you back (here 3.5, `U4_END.C:EndGame`).
+- **Kept: the program stops for good after the win** (U3 13.4, `ENDING.ASM:EndGame`; here 3.5).
+- **Changed: a wiped party.** U3 saves and hangs on "All Players Out!" (U3 11.5,
+  `PARTY.ASM:CheckAllOut`); U4 wakes in Lord British's castle without spare gear and with 200 gold
+  and food (here 5.9, `U4_UTIL.C:PartyDeath`).
+
+### 6.10 Interface and commands
+
+- **Changed: ten keys** (U3 14, `EXDATA.ASM:SurfaceKeys`; `U4_MAIN.C:main`): H Hand becomes Hole
+  up, J Join gold Jimmy, L Look Locate (sextant), M Modify order Mix, N Negate New order, O Other
+  (typed words such as DIG or INSERT, U3 9.5) Open, S Steal Search, T Transact Talk, U Unlock Use,
+  and Y Yell a word the gallop toggle. The other letters keep their meaning.
+- **Changed: saving.** U3 saves only on Sosaria (U3 14, `LOOP.ASM:CmdQuit`); U4 also in dungeons,
+  still not in towns or shrines ([ENGINE.md](ENGINE.md) 9, `U4_Q_N_V.C:CMD_Quit`). Play goes on
+  after Quit in both.
+
+---
+
+## 7. Surprises and probable bugs
 
 These came up while writing this document and are not in [FINDINGS.md](../FINDINGS.md). They
 are read from the code; the ones marked [inferred] combine several lines. None has been tried in
